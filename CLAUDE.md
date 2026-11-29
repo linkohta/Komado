@@ -51,6 +51,7 @@ web/                         ページに注入するスクリプト（TypeScrip
   src/styles.ts            要素非表示フィルターと PiP 中の CSS（ニコニコのコメント canvas を PiP に残す印付けも）
   src/playback.ts          再生状態の通知（report）とアプリからの操作（control）
   src/sponsorblock.ts      SponsorBlock の区間スキップ
+  src/autonext.ts          再生終了後、YouTube が次へ進まなければ次の動画を開く（判定は純粋関数）
   src/livechat/index.ts    ライブチャットの制御（動画の切り替え検知・セッションの開始／再試行・投稿）
   src/livechat/live.ts     配信中: get_live_chat のポーリング
   src/livechat/replay.ts   アーカイブ: 再生位置に合わせた get_live_chat_replay の先読み

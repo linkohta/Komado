@@ -70,6 +70,7 @@ web/                            ページに注入するスクリプト（TypeSc
 │   ├── styles.ts               要素非表示フィルター・PiP 中の表示
 │   ├── playback.ts             再生状態の通知と操作
 │   ├── sponsorblock.ts         SponsorBlock の区間スキップ
+│   ├── autonext.ts             再生終了後に次の動画へ進める
 │   └── livechat/               ライブチャットの取得・弾幕表示・投稿
 └── test/                       純粋関数のユニットテスト（npm test）
 ```
