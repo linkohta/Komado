@@ -17,6 +17,7 @@ Android WebView で m.youtube.com / sp.nicovideo.jp を表示し、Brave の考�
 app/src/main/java/io/github/linkohta/komado/   （パッケージは 1 階層のまま。サブパッケージに分けるほどの規模ではない）
   MainActivity.kt          WebView の設定、JS ブリッジの振り分け、ライフサイクル。画面は 1 つだけ
   Site.kt                  対応サイト（YouTube・ニコニコ）のドメイン・注入先オリジン・要素非表示ルールの対象
+  SiteSwitcher.kt          YouTube ⇄ ニコニコの切り替えボタン（WebView は 1 枚のまま、サイトごとに最後の URL を覚えて開き直す）
   ScriptInjector.kt        komado.js の document-start 注入（サイトごとに CSS を付けて別登録）と window.__komado の呼び出し
   FullscreenController.kt  HTML5 全画面（onShowCustomView）の表示・解除・向き固定
   PipController.kt         PiP パラメータ（アスペクト比・ボタン・自動遷移）の組み立てと間引き

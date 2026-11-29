@@ -27,7 +27,8 @@ import org.json.JSONObject
 
 /**
  * WebView で YouTube・ニコニコ動画（[Site]）を表示する唯一の画面。
- * 全画面・PiP・スクリプト注入はそれぞれ [FullscreenController] / [PipController] / [ScriptInjector] に任せ、
+ * 全画面・PiP・スクリプト注入・サイトの切り替えはそれぞれ
+ * [FullscreenController] / [PipController] / [ScriptInjector] / [SiteSwitcher] に任せ、
  * ここでは WebView の設定、ページからのメッセージの振り分け、Activity のライフサイクルを扱う。
  */
 class MainActivity : ComponentActivity() {
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var adBlocker: AdBlocker
     private lateinit var scripts: ScriptInjector
     private lateinit var fullscreen: FullscreenController
+    private lateinit var siteSwitcher: SiteSwitcher
     private val pip = PipController(this)
     private val sponsorBlock = SponsorBlockClient()
 
@@ -108,6 +110,7 @@ class MainActivity : ComponentActivity() {
             isVisible = false
         }
         content.addView(webView, matchParent())
+        siteSwitcher = SiteSwitcher(this, content, webView::loadUrl)
         root.addView(content, matchParent())
         root.addView(fullscreenContainer, matchParent())
         setContentView(root)
@@ -140,6 +143,7 @@ class MainActivity : ComponentActivity() {
         webView.webViewClient = YouTubeWebViewClient(
             adBlocker = adBlocker,
             onPageStarted = { url -> if (scripts.needsPageStartFallback) scripts.injectIntoCurrentPage(url) },
+            onPageVisited = siteSwitcher::onPageVisited,
             onRendererGone = { recreate() },
         )
         webView.webChromeClient = chromeClient
@@ -217,6 +221,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onPipModeChanged(inPip: Boolean) {
         scripts.call("setPip($inPip)")
+        siteSwitcher.setPip(inPip)
         pip.invalidate()
         if (inPip) {
             if (!fullscreen.isActive) content.setPadding(0, 0, 0, 0)

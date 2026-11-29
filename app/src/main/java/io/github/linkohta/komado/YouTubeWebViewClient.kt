@@ -18,6 +18,8 @@ import java.io.ByteArrayInputStream
 class YouTubeWebViewClient(
     private val adBlocker: AdBlocker,
     private val onPageStarted: (url: String?) -> Unit,
+    /** 履歴に載るたびに呼ばれる（SPA の pushState による画面遷移を含む） */
+    private val onPageVisited: (url: String?) -> Unit,
     private val onRendererGone: () -> Unit,
 ) : WebViewClient() {
 
@@ -42,6 +44,10 @@ class YouTubeWebViewClient(
 
     override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
         onPageStarted(url)
+    }
+
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+        onPageVisited(url)
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

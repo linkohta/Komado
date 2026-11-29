@@ -9,6 +9,7 @@ Brave の考え方（フィルターリストによる広告ブロック + バ�
 | --- | --- |
 | 対応サイト限定 | メインフレームは YouTube（`*.youtube.com` / `youtu.be`）・ニコニコ（`*.nicovideo.jp` / `nico.ms`）と Google ログイン画面のみ。それ以外のリンクは外部ブラウザで開く（`Site.kt` / `UrlPolicy.kt`） |
 | ニコニコ動画・生放送 | 動画（sm/so/nm…）と生放送（lv…）をアプリ内で再生。バックグラウンド再生・PiP・通知操作は YouTube と同じ。コメントは公式プレイヤーの表示をそのまま使い、PiP 中も動画の上に残す。ランチャーアイコン長押しの「ニコニコ動画」から開ける（起動時は YouTube） |
+| サイトの切り替え | 画面右下の丸いボタンで YouTube ⇄ ニコニコを切り替え。それぞれ最後に見ていたページを開き直す（アプリを閉じても覚えている）。ボタンはドラッグで移動でき、全画面・PiP 中は隠れる（`SiteSwitcher.kt`） |
 | ピクチャーインピクチャー | ホームに戻ると自動で PiP（Android 12+ は自動遷移、11 以下は `onUserLeaveHint`）。PiP 中は動画だけを表示し、10秒戻る / 再生・一時停止 / 10秒進む ボタン付き |
 | 広告ブロック | EasyList + EasyPrivacy（4日ごとに自動更新）のネットワーク・要素非表示ルール（`AdBlocker.kt`）と、プレイヤー応答から広告データを取り除くスクリプト（`web/src/adblock.ts`） |
 | バックグラウンド再生 | 画面オフ・他アプリ使用中も再生継続。通知 / ロック画面 / Bluetooth から操作可能（`PlaybackService.kt`） |
@@ -35,6 +36,7 @@ app/src/main/
 ├── java/io/github/linkohta/komado/
 │   ├── MainActivity.kt         WebView の設定・JS ブリッジ・ライフサイクル
 │   ├── Site.kt                 対応サイト（YouTube・ニコニコ）のドメインと注入先
+│   ├── SiteSwitcher.kt         サイトを行き来するボタンと、サイトごとの最後のページ
 │   ├── ScriptInjector.kt       komado.js の注入とページ API の呼び出し
 │   ├── FullscreenController.kt HTML5 全画面の表示・解除
 │   ├── PipController.kt        PiP パラメータの組み立て
