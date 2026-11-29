@@ -2,11 +2,15 @@
  * 再生状態をアプリへ通知し、通知・PiP・MediaSession からの操作を <video> に伝える。
  */
 import { post, type StateMessage } from './bridge.ts';
-import { currentVideo, currentVideoId } from './page.ts';
+import { cleanTitle, currentVideo, currentVideoId, pageArtwork } from './page.ts';
+import { currentSite } from './site.ts';
+
+/** MediaSession に「次へ」が無いときに押す YouTube のボタン */
+const YOUTUBE_NEXT_BUTTONS = '.ytp-next-button, .player-controls-next-button button';
 
 const handlers: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>> = {};
 
-/** YouTube が登録する「次へ / 前へ」を横取りして、通知ボタンから呼べるようにする */
+/** ページ（YouTube・ニコニコ）が登録する「次へ / 前へ」を横取りして、通知ボタンから呼べるようにする */
 export function installMediaSessionHook(): void {
   const mediaSession = navigator.mediaSession;
   if (!mediaSession || !mediaSession.setActionHandler) return;
@@ -27,11 +31,15 @@ let lastKey = '';
 export function report(force: boolean): void {
   const video = currentVideo();
   const meta = navigator.mediaSession && navigator.mediaSession.metadata;
-  const artwork = meta && meta.artwork && meta.artwork.length ? meta.artwork[meta.artwork.length - 1].src : null;
+  const videoId = currentVideoId();
+  const artwork = meta && meta.artwork && meta.artwork.length
+    ? meta.artwork[meta.artwork.length - 1].src
+    : pageArtwork(videoId);
   const state: StateMessage = {
     type: 'state',
-    videoId: currentVideoId(),
-    title: (meta && meta.title) || document.title.replace(/ - YouTube$/, ''),
+    site: currentSite(),
+    videoId,
+    title: (meta && meta.title) || cleanTitle(document.title),
     artist: (meta && meta.artist) || '',
     artwork,
     playing: !!video && !video.paused && !video.ended,
@@ -42,7 +50,7 @@ export function report(force: boolean): void {
     hasNext: !!handlers.nexttrack,
     hasPrev: !!handlers.previoustrack,
   };
-  const key = JSON.stringify([state.videoId, state.title, state.artist, state.artwork, state.playing,
+  const key = JSON.stringify([state.site, state.videoId, state.title, state.artist, state.artwork, state.playing,
     state.duration, state.width, state.height, state.hasNext, state.hasPrev]);
   if (!force && key === lastKey) return;
   lastKey = key;
@@ -85,7 +93,7 @@ export function control(action: ControlAction, arg = 0): void {
     case 'next': {
       const next = handlers.nexttrack;
       if (next) next({ action: 'nexttrack' });
-      else clickFirst('.ytp-next-button, .player-controls-next-button button');
+      else if (currentSite() === 'youtube') clickFirst(YOUTUBE_NEXT_BUTTONS);
       break;
     }
     case 'prev': {

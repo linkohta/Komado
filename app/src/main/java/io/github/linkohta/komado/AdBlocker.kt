@@ -12,10 +12,10 @@ import java.util.concurrent.TimeUnit
 /**
  * Brave / uBlock Origin と同じ Adblock Plus 形式のフィルターリストを使う広告ブロッカー。
  *
- * 対応しているのは YouTube の視聴に必要な範囲のサブセット:
+ * 対応しているのは YouTube・ニコニコの視聴に必要な範囲のサブセット:
  *  - `||host^` / `||host/path` 形式のネットワークルール（`@@` の例外も含む）
- *  - youtube.com 向けの要素非表示ルール（`youtube.com##selector`）
- * スクリプトレット（`##+js`）は inject.js で YouTube 専用に実装している。
+ *  - 対応サイト向けの要素非表示ルール（`youtube.com##selector` / `nicovideo.jp##selector`。サイトごとに分けて持つ）
+ * スクリプトレット（`##+js`）は web/src/adblock.ts で YouTube 専用に実装している。
  */
 class AdBlocker(context: Context) {
 
@@ -25,7 +25,7 @@ class AdBlocker(context: Context) {
     @Volatile
     private var rules = FilterRules.EMPTY
 
-    val cosmeticSelectors: List<String> get() = rules.cosmeticSelectors
+    fun cosmeticSelectors(site: Site): List<String> = rules.cosmeticSelectors(site)
 
     /** 同梱のフィルターだけを読む（起動直後に同期で使う。小さいので速い） */
     fun loadBundled() {

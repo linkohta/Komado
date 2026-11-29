@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * WebView で YouTube を表示する唯一の画面。
+ * WebView で YouTube・ニコニコ動画（[Site]）を表示する唯一の画面。
  * 全画面・PiP・スクリプト注入はそれぞれ [FullscreenController] / [PipController] / [ScriptInjector] に任せ、
  * ここでは WebView の設定、ページからのメッセージの振り分け、Activity のライフサイクルを扱う。
  */
@@ -139,13 +139,13 @@ class MainActivity : ComponentActivity() {
 
         webView.webViewClient = YouTubeWebViewClient(
             adBlocker = adBlocker,
-            onPageStarted = { if (scripts.needsPageStartFallback) scripts.injectIntoCurrentPage() },
+            onPageStarted = { url -> if (scripts.needsPageStartFallback) scripts.injectIntoCurrentPage(url) },
             onRendererGone = { recreate() },
         )
         webView.webChromeClient = chromeClient
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(webView, "KomadoBridge", UrlPolicy.YOUTUBE_ORIGIN_RULES) {
+            WebViewCompat.addWebMessageListener(webView, "KomadoBridge", Site.ALL_ORIGIN_RULES) {
                     _, message, _, isMainFrame, _ ->
                 if (isMainFrame) message.data?.let(::onBridgeMessage)
             }
@@ -242,8 +242,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun urlFromIntent(intent: Intent?): String? = when (intent?.action) {
-        Intent.ACTION_VIEW -> intent.dataString?.let(UrlPolicy::extractYouTubeUrl)
-        Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(UrlPolicy::extractYouTubeUrl)
+        Intent.ACTION_VIEW -> intent.dataString?.let(UrlPolicy::extractPlayableUrl)
+        Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(UrlPolicy::extractPlayableUrl)
         else -> null
     }
 

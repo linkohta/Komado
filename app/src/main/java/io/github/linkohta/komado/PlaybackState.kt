@@ -2,8 +2,11 @@ package io.github.linkohta.komado
 
 import org.json.JSONObject
 
-/** WebView 内の <video> の状態。inject.js から送られてくる。 */
+/** WebView 内の <video> の状態。ページ側の web/src/playback.ts から送られてくる。 */
 data class PlaybackState(
+    /** 再生中のサイト。不明（未対応のページ）なら null */
+    val site: Site? = null,
+    /** サイト内の動画 ID（YouTube は 11 文字、ニコニコは sm9 / lv123 など） */
     val videoId: String? = null,
     val title: String = "",
     val artist: String = "",
@@ -18,6 +21,7 @@ data class PlaybackState(
 ) {
     companion object {
         fun fromJson(json: JSONObject) = PlaybackState(
+            site = Site.fromId(json.optStringOrNull("site")),
             videoId = json.optStringOrNull("videoId"),
             title = json.optStringOrNull("title").orEmpty(),
             artist = json.optStringOrNull("artist").orEmpty(),

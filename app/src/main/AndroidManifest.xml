@@ -41,7 +41,21 @@
                 <data android:host="m.youtube.com" />
                 <data android:host="youtu.be" />
             </intent-filter>
-            <!-- YouTube アプリ等の「共有」から受け取る -->
+            <!-- ニコニコ動画・生放送のリンクをこのアプリで開けるようにする -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="nicovideo.jp" />
+                <data android:host="www.nicovideo.jp" />
+                <data android:host="sp.nicovideo.jp" />
+                <data android:host="live.nicovideo.jp" />
+                <data android:host="sp.live.nicovideo.jp" />
+                <data android:host="nico.ms" />
+            </intent-filter>
+            <!-- YouTube アプリ・ニコニコアプリ等の「共有」から受け取る -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

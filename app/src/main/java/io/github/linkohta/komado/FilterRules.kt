@@ -9,8 +9,11 @@ class FilterRules(
     private val blockedPaths: Map<String, List<String>>,
     private val allowedHosts: Set<String>,
     private val allowedPaths: Map<String, List<String>>,
-    val cosmeticSelectors: List<String>,
+    private val cosmeticSelectors: Map<Site, List<String>>,
 ) {
+    /** そのサイトに効かせる要素非表示セレクタ */
+    fun cosmeticSelectors(site: Site): List<String> = cosmeticSelectors[site].orEmpty()
+
     fun matches(host: String, path: String): Boolean {
         if (isProtected(host, path)) return false
         val suffixes = hostSuffixes(host)
@@ -41,11 +44,13 @@ class FilterRules(
     }
 
     companion object {
-        val EMPTY = FilterRules(emptySet(), emptyMap(), emptySet(), emptyMap(), emptyList())
+        val EMPTY = FilterRules(emptySet(), emptyMap(), emptySet(), emptyMap(), emptyMap())
 
         private val PROTECTED_DOMAINS = listOf(
             "googlevideo.com", "ytimg.com", "ggpht.com", "gstatic.com",
             "accounts.google.com", "accounts.youtube.com",
+            // ニコニコ: 動画配信（domand）・API（nvapi）・コメント（nvcomment）・ログイン・静的ファイル（nimg.jp）
+            "domand.nicovideo.jp", "nvapi.nicovideo.jp", "nvcomment.nicovideo.jp", "account.nicovideo.jp", "nimg.jp",
         )
         private val PROTECTED_YOUTUBE_PATHS = listOf(
             "/api/stats/watchtime", "/api/stats/playback", "/s/", "/sw.js", "/watch", "/embed/",
