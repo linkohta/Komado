@@ -25,6 +25,11 @@ export function installMediaSessionHook(): void {
   };
 }
 
+/** ページが登録した MediaSession の操作（無ければ null） */
+export function mediaSessionHandler(action: MediaSessionAction): MediaSessionActionHandler | null {
+  return handlers[action] || null;
+}
+
 let lastKey = '';
 
 /** 状態をアプリへ送る。force でなければ再生位置以外が変わったときだけ送る（位置は Android 側で補間される） */

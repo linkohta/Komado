@@ -7,12 +7,14 @@
  *  4. 再生状態の通知と操作の受け付け ........ playback.ts
  *  5. SponsorBlock のスキップ ............... sponsorblock.ts                              ※YouTube のみ
  *  6. ライブチャットの弾幕と投稿 ............ livechat/                                    ※YouTube のみ
+ *  7. 再生終了後に次の動画へ進める .......... autonext.ts                                  ※YouTube のみ
  *
  * ニコニコはコメント表示・広告の扱いを公式プレイヤーに任せ、2〜4 だけを使う（site.ts でサイトを判定する）。
  * 各モジュールはトップレベルで副作用を起こさず、install*() で初めてフックやタイマーを仕掛ける。
  * 二重注入（古い WebView の onPageStarted フォールバック）と iframe ではここで止める。
  */
 import { handleAds, installAdBlock } from './adblock.ts';
+import { checkAutoNext, onVideoEnded } from './autonext.ts';
 import { autoUnmute, installBackgroundPlayback } from './background.ts';
 import { installJsonHook } from './json-hook.ts';
 import { installLiveChat } from './livechat/index.ts';
@@ -45,6 +47,7 @@ function main(): void {
       if (youtube) {
         handleAds(e.target);
         if (type === 'playing') autoUnmute(e.target);
+        if (type === 'ended' && e.target === currentVideo()) onVideoEnded(e.target);
       }
       report(type === 'seeked');
     }, true);
@@ -64,6 +67,7 @@ function main(): void {
       const video = currentVideo();
       handleAds(video);
       checkSegments(video);
+      checkAutoNext();
     }
     report(false);
   }, 1000);
