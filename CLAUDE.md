@@ -1,7 +1,7 @@
 # Komado
 
-YouTube 視聴専用の Android アプリ（サイドロード前提、Google Play 非公開）。
-Android WebView で m.youtube.com を表示し、Brave の考え方（フィルターリストによる広告ブロック + バックグラウンド再生）を再現する。
+YouTube・ニコニコ動画の視聴専用 Android アプリ（サイドロード前提、Google Play 非公開）。
+Android WebView で m.youtube.com / sp.nicovideo.jp を表示し、Brave の考え方（フィルターリストによる広告ブロック + バックグラウンド再生）を再現する。
 機能一覧・注意点・ライセンスは [README.md](README.md) を正とし、ここでは「コードを触るときに知っておくこと」だけを書く。
 
 ## 技術スタック
@@ -16,7 +16,9 @@ Android WebView で m.youtube.com を表示し、Brave の考え方（フィル�
 ```
 app/src/main/java/io/github/linkohta/komado/   （パッケージは 1 階層のまま。サブパッケージに分けるほどの規模ではない）
   MainActivity.kt          WebView の設定、JS ブリッジの振り分け、ライフサイクル。画面は 1 つだけ
-  ScriptInjector.kt        komado.js の document-start 注入と window.__komado の呼び出し
+  Site.kt                  対応サイト（YouTube・ニコニコ）のドメイン・注入先オリジン・要素非表示ルールの対象
+  SiteSwitcher.kt          YouTube ⇄ ニコニコの切り替えボタン（WebView は 1 枚のまま、サイトごとに最後の URL を覚えて開き直す）
+  ScriptInjector.kt        komado.js の document-start 注入（サイトごとに CSS を付けて別登録）と window.__komado の呼び出し
   FullscreenController.kt  HTML5 全画面（onShowCustomView）の表示・解除・向き固定
   PipController.kt         PiP パラメータ（アスペクト比・ボタン・自動遷移）の組み立てと間引き
   BackgroundWebView.kt     非表示でも「表示中」として振る舞う WebView
@@ -38,16 +40,18 @@ app/src/main/assets/
 app/src/test/                FilterParser のユニットテスト（RealFilterListTest は環境変数があるときだけ走る）
 web/                         ページに注入するスクリプト（TypeScript）。app/build.gradle.kts の bundle*WebScripts が
                              npm run build を呼び、app/build/generated/assets/ に komado.js を出す（リポジトリには入れない）
-  src/main.ts              入口。二重注入と iframe を止め、各機能の install*() を呼ぶ
+  src/main.ts              入口。二重注入と iframe を止め、各機能の install*() を呼ぶ（ニコニコでは YouTube 専用の機能を入れない）
+  src/site.ts              注入先のサイト判定（値は Site.kt の id と揃える）
   src/global.d.ts          window に生えるもの（アプリが付ける __KOMADO_CSS・公開 API・ytcfg など）の型
   src/bridge.ts            アプリへのメッセージ（KomadoBridge）。型は Kotlin 側の読み取りと揃える
-  src/page.ts              現在の <video> と動画 ID
+  src/page.ts              現在の <video>・動画 ID・タイトル整形（サイトごとのセレクタと URL 形式はここに集める）
   src/json-hook.ts         JSON.parse / Response.json / ytInitialPlayerResponse の横取り（リスナー登録式）
   src/adblock.ts           広告データの除去（json-prune 相当）と広告スキップ
   src/background.ts        非表示の偽装・自動ミュート解除
-  src/styles.ts            要素非表示フィルターと PiP 中の CSS
+  src/styles.ts            要素非表示フィルターと PiP 中の CSS（ニコニコのコメント canvas を PiP に残す印付けも）
   src/playback.ts          再生状態の通知（report）とアプリからの操作（control）
   src/sponsorblock.ts      SponsorBlock の区間スキップ
+  src/autonext.ts          再生終了後、YouTube が次へ進まなければ次の動画を開く（判定は純粋関数）
   src/livechat/index.ts    ライブチャットの制御（動画の切り替え検知・セッションの開始／再試行・投稿）
   src/livechat/live.ts     配信中: get_live_chat のポーリング
   src/livechat/replay.ts   アーカイブ: 再生位置に合わせた get_live_chat_replay の先読み
@@ -63,8 +67,8 @@ web/                         ページに注入するスクリプト（TypeScrip
 
 ### データの流れ
 
-1. `ScriptInjector` が `window.__KOMADO_CSS=[...]` + komado.js を YouTube オリジンに document-start で注入する
-2. playback.ts が `<video>` の状態を `KomadoBridge.postMessage({type:'state',...})` で送る → `MainActivity.onBridgeMessage` → `PlaybackHub.update`
+1. `ScriptInjector` が `window.__KOMADO_CSS=[...]` + komado.js を対応サイトのオリジンに document-start で注入する（CSS はサイトごと）
+2. playback.ts が `<video>` の状態を `KomadoBridge.postMessage({type:'state',site,...})` で送る → `MainActivity.onBridgeMessage` → `PlaybackHub.update`
 3. `PlaybackService` と `PipController` は `PlaybackHub` の状態を見て通知・PiP を更新する
 4. 通知 / PiP / MediaSession の操作は `PlayerCommand` として `PlaybackHub.send` → `MainActivity.runCommand` → `window.__komado.control(...)`
 5. ライブチャットは json-hook.ts の `onJson` でプレイヤー応答を見てライブかどうかを判定する。広告除去のリスナーが先に登録されるので、後続のリスナーには広告抜きの値が渡る
@@ -99,7 +103,7 @@ cd web && npm run check                                              # 型検査
 ### やらないこと
 
 - 動作仕様の変更（挙動を変える修正はリファクタリングと別コミットにする）
-- Kotlin 側での YouTube 応答の解釈（ページ側スクリプトに閉じる。Kotlin は URL と再生状態しか知らない）
+- Kotlin 側での YouTube・ニコニコ応答の解釈（ページ側スクリプトに閉じる。Kotlin は URL と再生状態しか知らない）
 - 生成物（komado.js）のコミット。生成は必ずビルド時に行う
 - WebView 以外の再生手段（ExoPlayer 等）への置き換え
 

@@ -29,6 +29,10 @@ class FilterParserTest {
             ~youtube.com,example.com##.not-for-yt
             ##.generic-ad
             youtube.com##.foo:has-text(Sponsored)
+            nicovideo.jp##.nico-ad
+            sp.nicovideo.jp,youtube.com##.both-ad
+            ||nico-only.example^${'$'}domain=nicovideo.jp
+            ||ads.nicovideo.jp^
             youtube.com##+js(json-prune, adPlacements)
             """.trimIndent(),
         ),
@@ -76,6 +80,28 @@ class FilterParserTest {
 
     @Test
     fun keepsOnlyYouTubeCosmeticSelectorsUsableAsCss() {
-        assertEquals(listOf("ytm-promoted-video-renderer", ".ad-banner"), rules.cosmeticSelectors)
+        assertEquals(
+            listOf("ytm-promoted-video-renderer", ".ad-banner", ".both-ad"),
+            rules.cosmeticSelectors(Site.YOUTUBE),
+        )
+    }
+
+    @Test
+    fun keepsNiconicoCosmeticSelectorsSeparately() {
+        assertEquals(listOf(".nico-ad", ".both-ad"), rules.cosmeticSelectors(Site.NICONICO))
+    }
+
+    @Test
+    fun domainOptionAlsoAppliesWhenItTargetsNiconico() {
+        assertTrue(rules.matches("nico-only.example", "/a.js"))
+    }
+
+    @Test
+    fun blocksNiconicoAdHostsButNeverItsPlaybackRequests() {
+        assertTrue(rules.matches("ads.nicovideo.jp", "/x"))
+        assertFalse(rules.matches("delivery.domand.nicovideo.jp", "/hlsbid/x/playlists/variants/1.m3u8"))
+        assertFalse(rules.matches("nvapi.nicovideo.jp", "/v1/watch/sm9/access-rights/hls"))
+        assertFalse(rules.matches("public.nvcomment.nicovideo.jp", "/v1/threads"))
+        assertFalse(rules.matches("nicovideo.cdn.nimg.jp", "/thumbnails/9/9"))
     }
 }

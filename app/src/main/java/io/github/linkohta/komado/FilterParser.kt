@@ -6,8 +6,6 @@ package io.github.linkohta.komado
  */
 object FilterParser {
 
-    private val YOUTUBE_DOMAINS = setOf("youtube.com", "m.youtube.com", "www.youtube.com")
-
     // これ以外のオプションを持つルールは意味が変わるので取り込まない
     private val SUPPORTED_OPTIONS = setOf(
         "third-party", "3p", "script", "image", "stylesheet", "css", "xmlhttprequest", "xhr",
@@ -26,7 +24,7 @@ object FilterParser {
         val blockedPaths = HashMap<String, MutableList<String>>()
         val allowedHosts = HashSet<String>()
         val allowedPaths = HashMap<String, MutableList<String>>()
-        val cosmetic = LinkedHashSet<String>()
+        val cosmetic = Site.entries.associateWith { LinkedHashSet<String>() }
 
         for (source in sources) {
             source.lineSequence().forEach { rawLine ->
@@ -35,7 +33,7 @@ object FilterParser {
                     line.isEmpty() || line.startsWith('!') || line.startsWith('[') -> Unit
                     line.contains("#@#") || line.contains("#?#") || line.contains("#$#") ||
                         line.contains("##+js") || line.contains("#%#") -> Unit
-                    line.contains("##") -> parseCosmetic(line)?.let(cosmetic::add)
+                    line.contains("##") -> parseCosmetic(line, cosmetic)
                     line.startsWith("@@||") ->
                         parseNetwork(line.removePrefix("@@"), checkOptions = false, allowedHosts, allowedPaths)
                     line.startsWith("||") ->
@@ -43,19 +41,27 @@ object FilterParser {
                 }
             }
         }
-        return FilterRules(blockedHosts, blockedPaths, allowedHosts, allowedPaths, cosmetic.toList())
+        return FilterRules(
+            blockedHosts, blockedPaths, allowedHosts, allowedPaths,
+            cosmetic.mapValues { it.value.toList() },
+        )
     }
 
-    private fun parseCosmetic(line: String): String? {
+    /** `domain##selector` を、そのドメインを持つサイトの要素非表示ルールに加える */
+    private fun parseCosmetic(line: String, cosmetic: Map<Site, MutableSet<String>>) {
         val (domainPart, selector) = line.split("##", limit = 2)
-        if (domainPart.isEmpty() || selector.isBlank()) return null // 汎用ルールは重いので使わない
-        if (!appliesToYouTube(domainPart.split(','))) return null
-        if (PROCEDURAL_SELECTORS.any { selector.contains(it) }) return null
-        return selector.trim()
+        if (domainPart.isEmpty() || selector.isBlank()) return // 汎用ルールは重いので使わない
+        if (PROCEDURAL_SELECTORS.any { selector.contains(it) }) return
+        val domains = domainPart.split(',')
+        for (site in Site.entries) {
+            if (appliesTo(site, domains)) cosmetic.getValue(site) += selector.trim()
+        }
     }
 
-    private fun appliesToYouTube(domains: List<String>) =
-        domains.map { it.trim().lowercase() }.any { !it.startsWith('~') && it in YOUTUBE_DOMAINS }
+    private fun appliesTo(site: Site, domains: List<String>) =
+        domains.map { it.trim().lowercase() }.any { !it.startsWith('~') && it in site.cosmeticDomains }
+
+    private fun appliesToAnySite(domains: List<String>) = Site.entries.any { appliesTo(it, domains) }
 
     private fun parseNetwork(
         line: String,
@@ -69,9 +75,9 @@ object FilterParser {
         if (dollar >= 0) {
             val options = body.substring(dollar + 1).split(',').map { it.trim().lowercase() }
             if ("badfilter" in options) return
-            // domain= 付きは YouTube 上で有効なルールだけ取り込む（例外ルールも他サイト用を全体に広げない）
+            // domain= 付きは対応サイト（YouTube・ニコニコ）上で有効なルールだけ取り込む（例外ルールも他サイト用を全体に広げない）
             val domainOption = options.firstOrNull { it.startsWith("domain=") }
-            if (domainOption != null && !appliesToYouTube(domainOption.removePrefix("domain=").split('|'))) return
+            if (domainOption != null && !appliesToAnySite(domainOption.removePrefix("domain=").split('|'))) return
             if (checkOptions && options.any { option ->
                     !option.startsWith("domain=") && (
                         option.removePrefix("~").substringBefore('=') !in SUPPORTED_OPTIONS ||

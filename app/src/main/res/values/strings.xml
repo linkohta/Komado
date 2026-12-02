@@ -13,6 +13,10 @@
     <string name="no_external_app">このリンクを開けるアプリがありません</string>
     <string name="webview_outdated">Android System WebView を更新してください（一部機能が無効です）</string>
     <string name="sponsor_skipped">%1$s をスキップしました</string>
+    <string name="shortcut_youtube">YouTube</string>
+    <string name="shortcut_niconico">ニコニコ動画</string>
+    <string name="switch_to_youtube">YouTube に切り替え</string>
+    <string name="switch_to_niconico">ニコニコ動画に切り替え</string>
     <string name="licenses_short">ライセンス</string>
     <string name="licenses_title">ライセンスとクレジット</string>
 </resources>

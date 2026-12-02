@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 起動中でもサイトを切り替えられるよう、各サイトのトップを VIEW インテントで開く（MainActivity.urlFromIntent） -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_youtube"
+        android:shortcutId="youtube"
+        android:shortcutShortLabel="@string/shortcut_youtube">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://m.youtube.com/"
+            android:targetClass="io.github.linkohta.komado.MainActivity"
+            android:targetPackage="io.github.linkohta.komado" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_niconico"
+        android:shortcutId="niconico"
+        android:shortcutShortLabel="@string/shortcut_niconico">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://sp.nicovideo.jp/"
+            android:targetClass="io.github.linkohta.komado.MainActivity"
+            android:targetPackage="io.github.linkohta.komado" />
+    </shortcut>
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_info"

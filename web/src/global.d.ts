@@ -1,5 +1,6 @@
 /*
  * ページの window に生えるもの（アプリ側が付けるもの・YouTube が持っているもの・このスクリプトが公開するもの）。
+ * __komado は YouTube・ニコニコの両方に生える（setSegments はニコニコでは呼ばれない）。
  */
 export {};
 

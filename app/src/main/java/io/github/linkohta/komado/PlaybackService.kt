@@ -163,9 +163,17 @@ class PlaybackService : Service() {
     private fun loadArtworkIfNeeded(state: PlaybackState) {
         val videoId = state.videoId ?: return
         if (videoId == artworkVideoId) return
+        // ページからサムネイルが取れないとき、YouTube は動画 ID から作れる。
+        // ニコニコは作れないので、ページがサムネイルを送ってくるまで（後の状態更新で）待つ
+        val url = state.artworkUrl
+            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg".takeIf { state.site == Site.YOUTUBE }
+        if (url == null) {
+            artworkVideoId = null
+            artwork = null
+            return
+        }
         artworkVideoId = videoId
         artwork = null
-        val url = state.artworkUrl ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) {
                 runCatching { URL(url).openStream().use(BitmapFactory::decodeStream) }

@@ -21,7 +21,7 @@ class RealFilterListTest {
 
         val start = System.nanoTime()
         val rules = FilterParser.parse(listOf(bundled) + lists)
-        println("parse: ${(System.nanoTime() - start) / 1_000_000} ms, cosmetic: ${rules.cosmeticSelectors.size}")
+        println("parse: ${(System.nanoTime() - start) / 1_000_000} ms, cosmetic: ${Site.entries.associateWith { rules.cosmeticSelectors(it).size }}")
 
         assertTrue(rules.matches("googleads.g.doubleclick.net", "/pagead/id"))
         assertTrue(rules.matches("www.google-analytics.com", "/analytics.js"))

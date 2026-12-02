@@ -2,10 +2,12 @@
  * アプリ（MainActivity.onBridgeMessage）へ送るメッセージ。
  * type ごとのフィールドは Kotlin 側（PlaybackState.fromJson など）と揃える。
  */
+import type { Site } from './site.ts';
 
 /** <video> の状態。PlaybackState.kt の fromJson が読む */
 export interface StateMessage {
   type: 'state';
+  site: Site | null;
   videoId: string | null;
   title: string;
   artist: string;

@@ -12,12 +12,14 @@ import android.widget.Toast
 import java.io.ByteArrayInputStream
 
 /**
- * - メインフレームは YouTube（とログイン画面）だけ表示し、それ以外は外部ブラウザへ
+ * - メインフレームは対応サイト（YouTube・ニコニコ。[Site]）とログイン画面だけ表示し、それ以外は外部ブラウザへ
  * - サブリソースは広告ブロッカーに通す
  */
 class YouTubeWebViewClient(
     private val adBlocker: AdBlocker,
-    private val onPageStarted: (WebView) -> Unit,
+    private val onPageStarted: (url: String?) -> Unit,
+    /** 履歴に載るたびに呼ばれる（SPA の pushState による画面遷移を含む） */
+    private val onPageVisited: (url: String?) -> Unit,
     private val onRendererGone: () -> Unit,
 ) : WebViewClient() {
 
@@ -30,7 +32,7 @@ class YouTubeWebViewClient(
                 openExternally(view, uri)
                 true
             }
-            // intent:// や vnd.youtube: など（YouTube アプリへの誘導）は無視する
+            // intent:// や vnd.youtube: など（公式アプリへの誘導）は無視する
             else -> true
         }
     }
@@ -41,7 +43,11 @@ class YouTubeWebViewClient(
     }
 
     override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
-        onPageStarted(view)
+        onPageStarted(url)
+    }
+
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+        onPageVisited(url)
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

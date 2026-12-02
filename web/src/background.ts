@@ -1,5 +1,5 @@
 /*
- * バックグラウンド再生: ページが非表示になったことを YouTube に気づかせない。
+ * バックグラウンド再生: ページが非表示になったことを YouTube・ニコニコに気づかせない。
  * WebView 側の対策（BackgroundWebView.kt）と対になっている。
  */
 import { isMutedForAd } from './adblock.ts';
@@ -32,7 +32,7 @@ export function installBackgroundPlayback(): void {
 
 let unmutedFor: string | null = null;
 
-/** モバイル版はミュート状態で自動再生する。ミュート解除ボタンが出ているとき（＝ユーザーの意思ではない）だけ解除する */
+/** YouTube のモバイル版はミュート状態で自動再生する。ミュート解除ボタンが出ているとき（＝ユーザーの意思ではない）だけ解除する */
 export function autoUnmute(video: HTMLVideoElement | null): void {
   const id = currentVideoId();
   if (!video || !id || unmutedFor === id || isMutedForAd()) return;
