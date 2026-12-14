@@ -1,0 +1,51 @@
+# テンプレート共通: Claude Code の設定・フック・シェルスクリプト・PowerShell スクリプト・ワークフロー自体の検査。
+# 言語に依存しないので、プロジェクトでは書き換えない。テンプレートの更新は /sync-template でこのファイルごと差し替える。
+# プロジェクト固有のチェックは ci.yml に書く（同じファイルに置くと、テンプレートの更新を取り込むたびに手で混ぜる必要があるため）。
+name: Claude Code の設定
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-config-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  claude-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Claude Code の設定を検査
+        run: bash .github/scripts/check-claude-config.sh
+      - name: Claude Code の設定を検査（PowerShell 版）
+        # Windows で手元から実行する PowerShell 版が、bash 版と同じ結果になることを確かめる。
+        shell: pwsh
+        run: ./.github/scripts/check-claude-config.ps1
+      - name: フックを検査（bash 版・PowerShell 版）
+        run: bash .github/scripts/test-hooks.sh
+      - name: シェルスクリプトを検査（shellcheck）
+        run: |
+          mapfile -t scripts < <(git ls-files '*.sh')
+          if [ "${#scripts[@]}" -gt 0 ]; then
+            shellcheck "${scripts[@]}"
+          fi
+      - name: PowerShell スクリプトを検査（PSScriptAnalyzer）
+        shell: pwsh
+        run: |
+          $scripts = @(git ls-files '*.ps1')
+          if ($scripts.Count -gt 0) {
+            # ランナーのイメージに入っていなければ入れる。
+            if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+              Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+            }
+            $results = @($scripts | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error })
+            $results | Format-Table -AutoSize
+            if ($results.Count -gt 0) { exit 1 }
+          }
+      - name: ワークフローを検査（actionlint）
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color

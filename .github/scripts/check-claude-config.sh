@@ -87,4 +87,43 @@ if [ "$settings_valid" = 1 ]; then
     | grep -oE '\$\{CLAUDE_PROJECT_DIR\}/[^" ]+' || true)
 fi
 
+# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルがそろっていること。
+# 取り込みや /sync-template で漏れたファイルがあると、そのルールやフックが黙って効かなくなるため。
+if [ -f .claude/template-files.txt ]; then
+  list_ok=1
+  # 最後の行に改行が無くても読み落とさないよう、read が失敗しても kind が読めていれば続ける。
+  while read -r kind path _ || [ -n "${kind:-}" ]; do
+    # Windows で CRLF になっていても読めるようにする。
+    kind="${kind%$'\r'}"
+    path="${path%$'\r'}"
+    case "$kind" in '' | '#'*) continue ;; esac
+    if [ "$kind" != copy ] && [ "$kind" != merge ]; then
+      fail ".claude/template-files.txt の区分 $kind は copy か merge にしてください"
+      list_ok=0
+    elif [ "$kind" = copy ] && [ ! -f "$path" ]; then
+      fail ".claude/template-files.txt の $path がありません"
+      list_ok=0
+    fi
+  done < .claude/template-files.txt
+  [ "$list_ok" = 1 ] && echo "OK: .claude/template-files.txt"
+fi
+
+# 取り込んだテンプレートの版（template-version）は「1.2.0」の形であること。/sync-template が差分の起点に使う。
+if [ -f .claude/template-version ]; then
+  version="$(tr -d '\r\n' < .claude/template-version)"
+  if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "OK: .claude/template-version（$version）"
+  else
+    fail ".claude/template-version（$version）は 1.2.0 の形で書いてください"
+  fi
+fi
+
+# CI が直接実行する起動スクリプト（gradlew・mvnw）に実行権限があること。
+# Windows で作ったリポジトリでは 100644 でコミットされやすく、CI が exit code 126 で落ちるため。
+while read -r mode _ _ path; do
+  if [ "$mode" != 100755 ]; then
+    fail "$path に実行権限がありません（git update-index --chmod=+x $path）"
+  fi
+done < <(git ls-files -s | awk '{ n = split($4, p, "/"); if (p[n] == "gradlew" || p[n] == "mvnw") print }')
+
 exit "$status"

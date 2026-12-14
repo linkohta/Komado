@@ -127,4 +127,46 @@ if ($null -ne $settings) {
   }
 }
 
+# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルがそろっていること。
+# 取り込みや /sync-template で漏れたファイルがあると、そのルールやフックが黙って効かなくなるため。
+if (Test-Path -LiteralPath '.claude/template-files.txt' -PathType Leaf) {
+  $listOk = $true
+  foreach ($line in ((Read-Utf8 '.claude/template-files.txt') -split "\r?\n")) {
+    $fields = @($line.Trim() -split '\s+')
+    $kind = $fields[0]
+    if ($kind -eq '' -or $kind.StartsWith('#')) { continue }
+    $path = if ($fields.Count -gt 1) { $fields[1] } else { '' }
+    if ($kind -ne 'copy' -and $kind -ne 'merge') {
+      Write-Fail ".claude/template-files.txt の区分 $kind は copy か merge にしてください"
+      $listOk = $false
+    } elseif ($kind -eq 'copy' -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
+      Write-Fail ".claude/template-files.txt の $path がありません"
+      $listOk = $false
+    }
+  }
+  if ($listOk) { Write-Output 'OK: .claude/template-files.txt' }
+}
+
+# 取り込んだテンプレートの版（template-version）は「1.2.0」の形であること。/sync-template が差分の起点に使う。
+if (Test-Path -LiteralPath '.claude/template-version' -PathType Leaf) {
+  $version = (Read-Utf8 '.claude/template-version') -replace '[\r\n]', ''
+  if ($version -match '^[0-9]+\.[0-9]+\.[0-9]+$') {
+    Write-Output "OK: .claude/template-version（$version）"
+  } else {
+    Write-Fail ".claude/template-version（$version）は 1.2.0 の形で書いてください"
+  }
+}
+
+# CI が直接実行する起動スクリプト（gradlew・mvnw）に実行権限があること。
+# Windows で作ったリポジトリでは 100644 でコミットされやすく、CI が exit code 126 で落ちるため。
+foreach ($entry in @(git ls-files -s)) {
+  $fields = $entry -split '\s+', 4
+  if ($fields.Count -lt 4) { continue }
+  $path = $fields[3]
+  $leaf = ($path -split '/')[-1]
+  if (($leaf -eq 'gradlew' -or $leaf -eq 'mvnw') -and $fields[0] -ne '100755') {
+    Write-Fail "$path に実行権限がありません（git update-index --chmod=+x $path）"
+  }
+}
+
 exit $script:status
