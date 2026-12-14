@@ -1,9 +1,43 @@
-.gradle/
+# ===== Claude Code =====
+# 個人用の設定・メモと、サブエージェント用の git worktree。
+# 共有する設定（.claude/settings.json・rules・skills・agents・hooks）は追跡対象のまま残す。
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# ===== 機密情報 =====
+# 値はコミットせず、サンプルだけを .env.example としてコミットする。
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== ログ・一時ファイル =====
+*.log
+*.tmp
+*.swp
+*~
+
+# ===== OS が自動生成するファイル =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== エディタ・IDE =====
+# 共有したい推奨拡張機能・設定だけは追跡する。
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
+*.iml
+
+# ===== プロジェクト固有 =====
+# Gradle・Android Studio の生成物
+.gradle/
 .kotlin/
 build/
 local.properties
-*.iml
 
 # web（TypeScript）
 node_modules/

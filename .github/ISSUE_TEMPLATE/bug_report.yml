@@ -1,0 +1,49 @@
+name: 不具合の報告
+description: 期待どおりに動かないことを報告する
+title: "[不具合] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 概要
+      description: 何が起きているかを 1〜2 行で
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: エラーメッセージ・ログ・スクリーンショットがあれば貼る（機密情報は消すこと）
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: バージョン
+      description: アプリのバージョン、またはコミット
+  - type: input
+    id: environment
+    attributes:
+      label: 環境
+      description: OS・ブラウザ・ランタイムのバージョンなど
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足
