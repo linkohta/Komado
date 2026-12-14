@@ -32,7 +32,7 @@ cd web && npm run check && npm test                                  # TypeScrip
 cd web && npm run build                                              # komado.js の単体ビルド（Gradle のビルドでも毎回走る）
 ```
 
-- CI（`.github/workflows/ci.yml`）は PR と `master` への push ごとに、Claude Code の設定の検査（`claude-config`）と、上のコミット前のチェック（`project-checks`）を実行する。
+- CI は PR と `master` への push ごとに、Claude Code の設定の検査（`.github/workflows/claude-config.yml` の `claude-config`。テンプレートの管理ファイルなので書き換えない）と、上のコミット前のチェック（`ci.yml` の `project-checks`）を実行する。
 - `gradle.properties` の `android.*` フラグは AGP 9 向けの互換設定。意味が分からないものは触らない。
 - 端末での動作（PiP、バックグラウンド再生、ライブチャット）はユニットテストで担保できない。該当箇所を触ったら README の機能表に沿って実機確認する。
 - `RealFilterListTest` は環境変数があるときだけ走る（実際のフィルターリストで照合を確かめる）。
@@ -125,5 +125,4 @@ web/                         ページに注入するスクリプト（TypeScrip
 
 ## 未確定事項
 
-- `claude-config` に加えて新設した CI の `project-checks`（Gradle のビルドとユニットテスト、web の型検査とテスト）は、この取り込みの PR で初めて走る。
 - ClaudeProjectTemplate から取り込んだ PowerShell ツール向けのフック（`.claude/settings.json` の `"if": "PowerShell(git commit *)"` 等）が Claude Code 上で実際に発火するかは未確認。フックのスクリプト自体は CI の `claude-config` で検査している。

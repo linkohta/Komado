@@ -21,12 +21,17 @@ argument-hint: "[プロジェクトの説明（任意）]"
    - デフォルトブランチ名（`main` か `master` か）
 2. `CLAUDE.md` の `<!-- TODO -->` をすべて埋め、テンプレートの説明コメントを消す。共通ルール（`.claude/rules/`）と同じことは書かない。
 3. `README.md` を、テンプレートの使い方からこのプロジェクトの説明（概要・機能・セットアップ・使い方・ライセンス）に書き換える。
-4. `.github/workflows/ci.yml` の `project-checks` ジョブに、手順 1 のチェックコマンドを入れる（言語のセットアップ用 action も足す）。対象 OS に合わせて `runs-on` を変える。
+4. `.github/workflows/ci.yml` の `project-checks` ジョブに、手順 1 のチェックコマンドを入れる（言語のセットアップ用 action も足す）。対象 OS に合わせて `runs-on` を変える。Claude Code の設定の検査（`.github/workflows/claude-config.yml`）はテンプレートの管理ファイルなので書き換えない。
 5. `.gitignore` の末尾の「プロジェクト固有」欄に、その言語・ツールの生成物（`node_modules/`、`target/`、`build/`、`__pycache__/` など）を足す。
 6. 言語ごとに `.claude/settings.json` の `permissions.allow` へ、よく使う安全なコマンド（例: `Bash(npm run test *)`、`Bash(cargo test *)`）を足す。Windows で PowerShell ツールを使う人がいる場合に備え、同じコマンドを `PowerShell(npm run test *)` の形でも足す。
 7. LICENSE がプロジェクトの方針と合っているかユーザーに確認する（テンプレートは Apache-2.0）。
-8. 変更を `chore/setup-project` ブランチでコミットし、`/create-pr` で PR を出す。
+8. 次のチェック項目を確かめる。
+   - パッケージングの設定（electron-builder の `files`、`.npmignore`、`package.json` の `files`、Cargo の `include` / `exclude` など）がリポジトリ全体を含む方式なら、`.claude/`・`.github/`・`docs/`・`CLAUDE.md` を除外する。配布物に混ざるため。
+   - CI が直接実行する起動スクリプト（`gradlew`・`mvnw` など）が、`git ls-files -s` で `100755` になっているか。`100644` なら `git update-index --chmod=+x <ファイル>` で付ける。Windows で作ると実行権限が落ち、CI が exit code 126 で失敗するため。
+9. 変更を `chore/setup-project` ブランチでコミットし、`/create-pr` で PR を出す。
 
 ## 注意
 
+- `.claude/template-files.txt` の `copy` 区分のファイル（`.claude/rules/` など）は書き換えない。テンプレートの更新（`/sync-template`）で上書きされるため、変えたいルールは CLAUDE.md の「プロジェクト固有のルール」に書く。
+- `.claude/template-version` は作った時点のテンプレートの版なので、そのまま残す。
 - テンプレート自体の改善点に気づいたら、このリポジトリではなく ClaudeProjectTemplate への提案としてユーザーに伝える。

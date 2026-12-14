@@ -1,0 +1,34 @@
+# ClaudeProjectTemplate が管理するファイルの一覧。/sync-template と /adopt-template が読む。
+# 書式: 1 行に「区分 パス」。# で始まる行と空行は無視する。
+#   copy  テンプレートのものをそのまま使う。プロジェクトでは書き換えず、更新のたびに上書きする。
+#         変えたいルールは CLAUDE.md の「プロジェクト固有のルール」に上書きする内容として書く。
+#   merge プロジェクトごとに書き足して使う。更新のたびに、テンプレート側の差分を示して取り込むかを確かめる。
+# ここに無いファイル（CLAUDE.md・README.md・LICENSE・ci.yml・docs/ など）はプロジェクトのもので、テンプレートの更新では触らない。
+
+copy .claude/template-files.txt
+copy .claude/rules/coding.md
+copy .claude/rules/communication.md
+copy .claude/rules/docs.md
+copy .claude/rules/git.md
+copy .claude/rules/testing.md
+copy .claude/rules/versioning.md
+copy .claude/agents/code-reviewer.md
+copy .claude/agents/docs-updater.md
+copy .claude/hooks/guard-default-branch.sh
+copy .claude/hooks/guard-default-branch.ps1
+copy .claude/skills/create-pr/SKILL.md
+copy .claude/skills/release/SKILL.md
+copy .claude/skills/setup-project/SKILL.md
+copy .claude/skills/sync-template/SKILL.md
+copy .github/ISSUE_TEMPLATE/bug_report.yml
+copy .github/ISSUE_TEMPLATE/config.yml
+copy .github/ISSUE_TEMPLATE/feature_request.yml
+copy .github/pull_request_template.md
+copy .github/scripts/check-claude-config.sh
+copy .github/scripts/check-claude-config.ps1
+copy .github/scripts/test-hooks.sh
+copy .github/workflows/claude-config.yml
+
+merge .claude/settings.json
+merge .gitignore
+merge .gitattributes
