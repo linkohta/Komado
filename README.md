@@ -30,50 +30,9 @@ Android Studio でこのフォルダを開いて実行するか、次のコマ�
 
 `app/build/outputs/apk/release/app-release.apk` を端末にインストールしてください（debug 鍵で署名済み）。
 
-## 構成
+## 開発
 
-```
-app/src/main/
-├── java/io/github/linkohta/komado/
-│   ├── MainActivity.kt         WebView の設定・JS ブリッジ・ライフサイクル
-│   ├── Site.kt                 対応サイト（YouTube・ニコニコ）のドメインと注入先
-│   ├── SiteSwitcher.kt         サイトを行き来するボタンと、サイトごとの最後のページ
-│   ├── ScriptInjector.kt       komado.js の注入とページ API の呼び出し
-│   ├── FullscreenController.kt HTML5 全画面の表示・解除
-│   ├── PipController.kt        PiP パラメータの組み立て
-│   ├── BackgroundWebView.kt    非表示時も「表示中」として振る舞う WebView
-│   ├── YouTubeWebViewClient.kt ドメイン制限・広告リクエストの遮断
-│   ├── AdBlocker.kt            フィルターリストの取得・キャッシュ・照合
-│   ├── FilterParser.kt         Adblock Plus 形式の解析
-│   ├── FilterRules.kt          解析済みルールと保護リスト
-│   ├── PlaybackService.kt      フォアグラウンドサービス・MediaSession・通知
-│   ├── PlaybackHub.kt          Activity と通知 / PiP 間の状態共有
-│   ├── PlaybackState.kt        再生状態とコマンドの型
-│   ├── ControlReceiver.kt      通知・PiP ボタンの受信
-│   ├── SponsorBlockClient.kt   SponsorBlock API
-│   ├── LicensesActivity.kt     ライセンスとクレジット画面
-│   ├── UrlPolicy.kt            表示を許可する URL
-│   ├── EdgeToEdge.kt           システムバー周りの共通処理
-│   └── Http.kt                 HttpURLConnection の定型
-└── assets/
-    ├── filters.txt             同梱フィルター
-    └── licenses.html           アプリ内のライセンス表示
-
-web/                            ページに注入するスクリプト（TypeScript。ビルド時に assets/komado.js になる）
-├── src/
-│   ├── main.ts                 入口（二重注入の防止と各機能の初期化。サイトごとに使う機能を選ぶ）
-│   ├── site.ts                 どのサイトに注入されたかの判定
-│   ├── page.ts                 現在の動画と動画 ID（サイトごとのセレクタ・URL 形式）
-│   ├── json-hook.ts            YouTube が受け取る JSON の横取り
-│   ├── adblock.ts              広告データの除去・広告スキップ
-│   ├── background.ts           バックグラウンド再生（非表示の偽装）
-│   ├── styles.ts               要素非表示フィルター・PiP 中の表示
-│   ├── playback.ts             再生状態の通知と操作
-│   ├── sponsorblock.ts         SponsorBlock の区間スキップ
-│   ├── autonext.ts             再生終了後に次の動画へ進める
-│   └── livechat/               ライブチャットの取得・弾幕表示・投稿
-└── test/                       純粋関数のユニットテスト（npm test）
-```
+開発の手順（コマンド・構成・ルール）は [CLAUDE.md](CLAUDE.md) を参照してください。
 
 ## 注意・制限
 
