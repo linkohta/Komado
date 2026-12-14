@@ -1,8 +1,18 @@
-# Komado
+# CLAUDE.md
+
+このファイルは、このリポジトリで作業する Claude Code (claude.ai/code) 向けのガイダンスです。
+機能一覧・注意点・ライセンスは README.md を正とし、ここには「コードを触るときに知っておくこと」だけを書く。
+
+どのプロジェクトにも共通するルールは `.claude/rules/` に分けてあり（ClaudeProjectTemplate から取り込み）、セッション開始時に自動で読み込まれる。
+このファイルには **このプロジェクト固有の情報** だけを書く。
+
+## プロジェクト概要
 
 YouTube・ニコニコ動画の視聴専用 Android アプリ（サイドロード前提、Google Play 非公開）。
 Android WebView で m.youtube.com / sp.nicovideo.jp を表示し、Brave の考え方（フィルターリストによる広告ブロック + バックグラウンド再生）を再現する。
-機能一覧・注意点・ライセンスは [README.md](README.md) を正とし、ここでは「コードを触るときに知っておくこと」だけを書く。
+
+- 配布は APK のサイドロードのみ（Google Play では公開できない。理由は README の「注意・制限」）
+- デフォルトブランチは `master`
 
 ## 技術スタック
 
@@ -10,6 +20,23 @@ Android WebView で m.youtube.com / sp.nicovideo.jp を表示し、Brave の考�
 - UI は XML レイアウトなし。`MainActivity` が `FrameLayout` + `WebView` をコードで組む
 - ページ側のロジックは `web/`（TypeScript）。ビルド時に esbuild で `komado.js` 1 本（IIFE、target chrome87）にまとめ、生成アセットとして APK に入れる。ビルドには Node.js が必要
 - 外部ライブラリは AndroidX と kotlinx.coroutines のみ。HTTP は `HttpURLConnection`、JSON は `org.json`
+
+## コマンド
+
+```bash
+# コミット前に通すチェック（CI の project-checks と同じ）
+./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --offline   # Kotlin のコンパイルとユニットテスト
+cd web && npm run check && npm test                                  # TypeScript の型検査と純粋関数のテスト
+
+./gradlew assembleRelease                                            # APK（debug 鍵で署名）
+cd web && npm run build                                              # komado.js の単体ビルド（Gradle のビルドでも毎回走る）
+```
+
+- CI（`.github/workflows/ci.yml`）は PR と `master` への push ごとに、Claude Code の設定の検査（`claude-config`）と、上のコミット前のチェック（`project-checks`）を実行する。
+- `gradle.properties` の `android.*` フラグは AGP 9 向けの互換設定。意味が分からないものは触らない。
+- 端末での動作（PiP、バックグラウンド再生、ライブチャット）はユニットテストで担保できない。該当箇所を触ったら README の機能表に沿って実機確認する。
+- `RealFilterListTest` は環境変数があるときだけ走る（実際のフィルターリストで照合を確かめる）。
+- **バージョンの記載箇所**（`/release` で書き換える）: `app/build.gradle.kts` の `versionCode`・`versionName`。`web/package.json` は配布物のバージョンではないので上げない。
 
 ## 構成と責務
 
@@ -37,7 +64,7 @@ app/src/main/java/io/github/linkohta/komado/   （パッケージは 1 階層の
   Http.kt                  HttpURLConnection の接続・切断の定型
 app/src/main/assets/
   filters.txt              同梱フィルター（最小限。EasyList 等は実行時にダウンロード）
-app/src/test/                FilterParser のユニットテスト（RealFilterListTest は環境変数があるときだけ走る）
+app/src/test/                FilterParser・Site のユニットテスト（RealFilterListTest は環境変数があるときだけ走る）
 web/                         ページに注入するスクリプト（TypeScript）。app/build.gradle.kts の bundle*WebScripts が
                              npm run build を呼び、app/build/generated/assets/ に komado.js を出す（リポジトリには入れない）
   src/main.ts              入口。二重注入と iframe を止め、各機能の install*() を呼ぶ（ニコニコでは YouTube 専用の機能を入れない）
@@ -73,19 +100,9 @@ web/                         ページに注入するスクリプト（TypeScrip
 4. 通知 / PiP / MediaSession の操作は `PlayerCommand` として `PlaybackHub.send` → `MainActivity.runCommand` → `window.__komado.control(...)`
 5. ライブチャットは json-hook.ts の `onJson` でプレイヤー応答を見てライブかどうかを判定する。広告除去のリスナーが先に登録されるので、後続のリスナーには広告抜きの値が渡る
 
-## ビルドと検証
+## プロジェクト固有のルール
 
-```bash
-./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --offline   # 変更後は必ず通す
-./gradlew assembleRelease                                            # APK（debug 鍵で署名）
-cd web && npm test                                                   # TypeScript の純粋関数のテスト
-cd web && npm run check                                              # 型検査だけ（Gradle のビルドでも毎回走る）
-```
-
-- `gradle.properties` の `android.*` フラグは AGP 9 向けの互換設定。意味が分からないものは触らない
-- 端末での動作（PiP、バックグラウンド再生、ライブチャット）はユニットテストで担保できない。該当箇所を触ったら README の機能表に沿って実機確認する
-
-## リファクタリング方針
+### リファクタリング方針
 
 このプロジェクトは個人用の小さなアプリで、壊れやすいのは「YouTube 側の仕様変更」と「Android のバックグラウンド制限」。
 リファクタリングは **振る舞いを変えずに、仕様変更時に直す場所を見つけやすくする** ことを目的とし、次の順で優先する。
@@ -100,14 +117,13 @@ cd web && npm run check                                              # 型検査
 8. **YouTube の応答は信用しない型で受ける**。types.ts のフィールドはすべて省略可能にし、`find()` で探したものは呼び出し側で型を付ける。`any` は使わない。tsconfig は strict と erasableSyntaxOnly（enum・namespace・引数プロパティを使わない）
 9. **コメントは「なぜ」を書く**。YouTube や Android の挙動への回避策には、何を回避しているかを必ず残す（例: `webView.onPause()` を呼ばない理由）
 
-### やらないこと
+#### やらないこと
 
-- 動作仕様の変更（挙動を変える修正はリファクタリングと別コミットにする）
 - Kotlin 側での YouTube・ニコニコ応答の解釈（ページ側スクリプトに閉じる。Kotlin は URL と再生状態しか知らない）
 - 生成物（komado.js）のコミット。生成は必ずビルド時に行う
 - WebView 以外の再生手段（ExoPlayer 等）への置き換え
 
-## コミット
+## 未確定事項
 
-- メッセージは日本語。1 行目に変更の要約、本文に理由。振る舞いの変更とリファクタリングは分ける
-- `master` に直接コミットせず、ブランチを切って PR を作る
+- `claude-config` に加えて新設した CI の `project-checks`（Gradle のビルドとユニットテスト、web の型検査とテスト）は、この取り込みの PR で初めて走る。
+- ClaudeProjectTemplate から取り込んだ PowerShell ツール向けのフック（`.claude/settings.json` の `"if": "PowerShell(git commit *)"` 等）が Claude Code 上で実際に発火するかは未確認。フックのスクリプト自体は CI の `claude-config` で検査している。

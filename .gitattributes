@@ -1,0 +1,3 @@
+# Windows で core.autocrlf=true のまま clone すると、シェルスクリプトの改行が CRLF になり
+# Git Bash で「$'\r': command not found」となってフックが動かなくなるため、LF に固定する。
+*.sh text eol=lf

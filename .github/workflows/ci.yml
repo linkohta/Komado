@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # テンプレート共通: Claude Code の設定・フック・シェルスクリプト・PowerShell スクリプト・ワークフロー自体の検査。
+  # 言語に依存しないので、テンプレートから作ったリポジトリでもそのまま残す。
+  claude-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Claude Code の設定を検査
+        run: bash .github/scripts/check-claude-config.sh
+      - name: Claude Code の設定を検査（PowerShell 版）
+        # Windows で手元から実行する PowerShell 版が、bash 版と同じ結果になることを確かめる。
+        shell: pwsh
+        run: ./.github/scripts/check-claude-config.ps1
+      - name: フックを検査（bash 版・PowerShell 版）
+        run: bash .github/scripts/test-hooks.sh
+      - name: シェルスクリプトを検査（shellcheck）
+        run: |
+          mapfile -t scripts < <(git ls-files '*.sh')
+          if [ "${#scripts[@]}" -gt 0 ]; then
+            shellcheck "${scripts[@]}"
+          fi
+      - name: PowerShell スクリプトを検査（PSScriptAnalyzer）
+        shell: pwsh
+        run: |
+          $scripts = @(git ls-files '*.ps1')
+          if ($scripts.Count -gt 0) {
+            # ランナーのイメージに入っていなければ入れる。
+            if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+              Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+            }
+            $results = @($scripts | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error })
+            $results | Format-Table -AutoSize
+            if ($results.Count -gt 0) { exit 1 }
+          }
+      - name: ワークフローを検査（actionlint）
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color
+
+  # プロジェクト固有: CLAUDE.md の「コマンド」にあるコミット前のチェック。
+  # ubuntu-latest のランナーには Android SDK が入っているので、そのまま Gradle でビルドできる。
+  project-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # Gradle のビルドが web/ の komado.js を npm で生成するため Node も要る。
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: gradle/actions/setup-gradle@v5
+      - name: web の依存関係のインストール
+        working-directory: web
+        run: npm ci
+      - name: web の型検査とテスト
+        working-directory: web
+        run: npm run check && npm test
+      - name: Kotlin のコンパイルとユニットテスト
+        run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest

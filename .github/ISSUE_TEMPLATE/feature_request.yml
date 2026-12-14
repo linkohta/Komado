@@ -1,0 +1,27 @@
+name: 機能の要望
+description: 新しい機能や改善を提案する
+title: "[要望] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること・目的
+      description: なぜこの機能が欲しいのか。どんな場面で困っているか
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案する内容
+      description: どう動いてほしいか
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 検討した代わりの方法
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足
