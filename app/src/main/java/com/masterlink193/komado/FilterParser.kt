@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 /**
  * Adblock Plus 形式のフィルターリストを [FilterRules] に変換する。

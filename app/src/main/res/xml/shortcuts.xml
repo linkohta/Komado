@@ -9,8 +9,8 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="https://m.youtube.com/"
-            android:targetClass="io.github.linkohta.komado.MainActivity"
-            android:targetPackage="io.github.linkohta.komado" />
+            android:targetClass="com.masterlink193.komado.MainActivity"
+            android:targetPackage="com.masterlink193.komado" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -20,8 +20,8 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="https://sp.nicovideo.jp/"
-            android:targetClass="io.github.linkohta.komado.MainActivity"
-            android:targetPackage="io.github.linkohta.komado" />
+            android:targetClass="com.masterlink193.komado.MainActivity"
+            android:targetPackage="com.masterlink193.komado" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -30,7 +30,7 @@
         android:shortcutShortLabel="@string/licenses_short">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="io.github.linkohta.komado.LicensesActivity"
-            android:targetPackage="io.github.linkohta.komado" />
+            android:targetClass="com.masterlink193.komado.LicensesActivity"
+            android:targetPackage="com.masterlink193.komado" />
     </shortcut>
 </shortcuts>

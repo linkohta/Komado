@@ -41,7 +41,7 @@ cd web && npm run build                                              # komado.js
 ## 構成と責務
 
 ```
-app/src/main/java/io/github/linkohta/komado/   （パッケージは 1 階層のまま。サブパッケージに分けるほどの規模ではない）
+app/src/main/java/com/masterlink193/komado/   （パッケージは 1 階層のまま。サブパッケージに分けるほどの規模ではない）
   MainActivity.kt          WebView の設定、JS ブリッジの振り分け、ライフサイクル。画面は 1 つだけ
   Site.kt                  対応サイト（YouTube・ニコニコ）のドメイン・注入先オリジン・要素非表示ルールの対象
   SiteSwitcher.kt          YouTube ⇄ ニコニコの切り替えボタン（WebView は 1 枚のまま、サイトごとに最後の URL を覚えて開き直す）

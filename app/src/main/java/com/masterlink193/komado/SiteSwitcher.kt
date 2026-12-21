@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 import android.annotation.SuppressLint
 import android.content.Context

@@ -7,7 +7,7 @@ argument-hint: "[取り込む版（例: 1.2.0。省略すると最新）]"
 
 # テンプレートの更新を取り込む
 
-このリポジトリは ClaudeProjectTemplate（`linkohta/ClaudeProjectTemplate`）から作られている、またはそれを取り込んでいる。
+このリポジトリは ClaudeProjectTemplate（`masterlink193/ClaudeProjectTemplate`）から作られている、またはそれを取り込んでいる。
 テンプレートの新しい版を取り込み、`.claude/template-version` を更新する。
 
 引数: $ARGUMENTS
@@ -16,9 +16,9 @@ argument-hint: "[取り込む版（例: 1.2.0。省略すると最新）]"
 
 1. 版を決める。
    - 今の版: `.claude/template-version`。無ければ v1.0.0 より前に取り込んだものとして扱い、「今の版の中身」の比較は飛ばす。
-   - 取り込む版: 引数があればその版、無ければテンプレートの最新のタグ（`git ls-remote --tags https://github.com/linkohta/ClaudeProjectTemplate.git 'v*'` の中で最も新しいもの）。
+   - 取り込む版: 引数があればその版、無ければテンプレートの最新のタグ（`git ls-remote --tags https://github.com/masterlink193/ClaudeProjectTemplate.git 'v*'` の中で最も新しいもの）。
    - 今の版と同じなら、取り込むものは無いとユーザーに伝えて終わる。
-2. 取り込む版（と、あれば今の版）のテンプレートを一時ディレクトリに取得する（`git clone --depth 1 --branch v<版> https://github.com/linkohta/ClaudeProjectTemplate.git <一時ディレクトリ>`）。リポジトリの中には置かない。
+2. 取り込む版（と、あれば今の版）のテンプレートを一時ディレクトリに取得する（`git clone --depth 1 --branch v<版> https://github.com/masterlink193/ClaudeProjectTemplate.git <一時ディレクトリ>`）。リポジトリの中には置かない。
 3. テンプレートの `CHANGELOG.md` から、今の版より後・取り込む版までの項目を読み、ユーザーに要約して伝える。MAJOR の版をまたぐ場合は「移行手順」も示し、手順 4〜5 と合わせて行う。
 4. 取り込む版の `.claude/template-files.txt` に従ってファイルを更新する。
    - `copy`: テンプレートのファイルで上書きする。このリポジトリで書き換えられていた場合（今の版のテンプレートと内容が違う場合）は、上書きする前に差分をユーザーに示し、残したい内容は CLAUDE.md の「プロジェクト固有のルール」に移す。

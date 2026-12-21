@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 /**
  * アプリ内で表示する動画サイト。サイトごとのドメイン・注入先オリジン・要素非表示ルールの対象をまとめる。
