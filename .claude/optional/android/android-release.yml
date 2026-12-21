@@ -1,0 +1,118 @@
+# Android アプリのリリース: GitHub Releases でリリースを公開したら、署名済みの AAB と APK をビルドして添付する。
+# テンプレートのオプション（.claude/optional/android/）からコピーしたもの。書き換えず、
+# モジュール名や JDK の版はリポジトリの Variables（ANDROID_APP_MODULE・ANDROID_JAVA_VERSION）で変える。
+# 決まりは .claude/rules/android-release.md にある。Play へのアップロードは手で行う。
+name: Android リリース
+
+on:
+  release:
+    types: [published]
+  # 失敗したリリースに付け直すとき用。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "添付先のリリースのタグ（例: v1.2.3）"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.event.release.tag_name || inputs.tag }}
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  APP_MODULE: ${{ vars.ANDROID_APP_MODULE || 'app' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ vars.ANDROID_JAVA_VERSION || '17' }}
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: アップロード鍵を復元
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          # Secrets が欠けたまま進むと、署名されていないビルドができてしまうため最初に止める。
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret ANDROID_UPLOAD_${name} が設定されていません（.claude/rules/android-release.md の「署名」）"
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          {
+            echo "ANDROID_UPLOAD_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_UPLOAD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: AAB と APK をビルド
+        run: ./gradlew ":$APP_MODULE:bundleRelease" ":$APP_MODULE:assembleRelease"
+
+      - name: 署名とバージョンを確かめて名前を付ける
+        run: |
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          version="${TAG#v}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          mkdir -p dist
+          mapfile -t apks < <(find "$APP_MODULE/build/outputs/apk" -name '*-release.apk' | sort)
+          mapfile -t aabs < <(find "$APP_MODULE/build/outputs/bundle" -name '*-release.aab' | sort)
+          if [ "${#apks[@]}" -eq 0 ] || [ "${#aabs[@]}" -eq 0 ]; then
+            echo "::error::release の AAB か APK が見つかりません"
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            # 署名されていない（build.gradle.kts に署名の設定が無い）ものを配布しないため。
+            "$build_tools/apksigner" verify --print-certs "$apk"
+            # バージョンを上げ忘れたリリースを出さないため、タグと versionName が一致することを確かめる。
+            apk_version="$("$build_tools/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+            if [ "$apk_version" != "$version" ]; then
+              echo "::error::$apk の versionName（$apk_version）がタグ（$TAG）と一致しません"
+              exit 1
+            fi
+          done
+          for aab in "${aabs[@]}"; do
+            if ! grep -q 'jar verified' <<< "$(jarsigner -verify "$aab")"; then
+              echo "::error::$aab が署名されていません"
+              exit 1
+            fi
+          done
+          # フレーバーが 1 つならリポジトリ名と版だけ、複数ならフレーバー名も付ける。
+          name_for() {
+            local base flavor
+            base="$(basename "$1")"
+            flavor="${base#"$APP_MODULE"-}"
+            flavor="${flavor%-release.*}"
+            if [ "$2" -gt 1 ]; then echo "$repo-$version-$flavor.${base##*.}"; else echo "$repo-$version.${base##*.}"; fi
+          }
+          for apk in "${apks[@]}"; do cp "$apk" "dist/$(name_for "$apk" "${#apks[@]}")"; done
+          for aab in "${aabs[@]}"; do cp "$aab" "dist/$(name_for "$aab" "${#aabs[@]}")"; done
+          ls -l dist
+
+      - name: リリースに添付
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/* --clobber
+
+      - name: mapping.txt を成果物に残す
+        # 難読化を解く情報なのでリリースには付けない（.claude/rules/android-release.md）。
+        uses: actions/upload-artifact@v7
+        with:
+          name: mapping-${{ env.TAG }}
+          path: ${{ env.APP_MODULE }}/build/outputs/mapping/
+          if-no-files-found: ignore
+          retention-days: 90

@@ -49,3 +49,10 @@ jobs:
           }
       - name: ワークフローを検査（actionlint）
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color
+      - name: オプションのワークフローを検査（actionlint）
+        # .claude/optional/ のワークフローは、その種類のプロジェクトにコピーされるまで .github/workflows に無いため、明示して検査する。
+        run: |
+          mapfile -t workflows < <(git ls-files '.claude/optional/*.yml')
+          if [ "${#workflows[@]}" -gt 0 ]; then
+            docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color "${workflows[@]}"
+          fi

@@ -87,21 +87,29 @@ if [ "$settings_valid" = 1 ]; then
     | grep -oE '\$\{CLAUDE_PROJECT_DIR\}/[^" ]+' || true)
 fi
 
-# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルがそろっていること。
+# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルと option 区分の元がそろっていること。
 # 取り込みや /sync-template で漏れたファイルがあると、そのルールやフックが黙って効かなくなるため。
+# option 区分の置き先は、置いてあれば元と同じ内容であること（元だけ更新して置き先が古いまま残るのを防ぐ）。
 if [ -f .claude/template-files.txt ]; then
   list_ok=1
   # 最後の行に改行が無くても読み落とさないよう、read が失敗しても kind が読めていれば続ける。
-  while read -r kind path _ || [ -n "${kind:-}" ]; do
+  while read -r kind path dest _ || [ -n "${kind:-}" ]; do
     # Windows で CRLF になっていても読めるようにする。
     kind="${kind%$'\r'}"
     path="${path%$'\r'}"
+    dest="${dest%$'\r'}"
     case "$kind" in '' | '#'*) continue ;; esac
-    if [ "$kind" != copy ] && [ "$kind" != merge ]; then
-      fail ".claude/template-files.txt の区分 $kind は copy か merge にしてください"
+    if [ "$kind" != copy ] && [ "$kind" != merge ] && [ "$kind" != option ]; then
+      fail ".claude/template-files.txt の区分 $kind は copy・merge・option のどれかにしてください"
       list_ok=0
-    elif [ "$kind" = copy ] && [ ! -f "$path" ]; then
+    elif [ "$kind" = option ] && [ -z "$dest" ]; then
+      fail ".claude/template-files.txt の option $path に置き先がありません"
+      list_ok=0
+    elif [ "$kind" != merge ] && [ ! -f "$path" ]; then
       fail ".claude/template-files.txt の $path がありません"
+      list_ok=0
+    elif [ "$kind" = option ] && [ -f "$dest" ] && ! cmp -s "$path" "$dest"; then
+      fail "$dest が $path と違います（$path からコピーし直してください）"
       list_ok=0
     fi
   done < .claude/template-files.txt

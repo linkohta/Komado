@@ -3,6 +3,10 @@
 #   copy  テンプレートのものをそのまま使う。プロジェクトでは書き換えず、更新のたびに上書きする。
 #         変えたいルールは CLAUDE.md の「プロジェクト固有のルール」に上書きする内容として書く。
 #   merge プロジェクトごとに書き足して使う。更新のたびに、テンプレート側の差分を示して取り込むかを確かめる。
+#   option 特定の種類のプロジェクトだけが使うもの。「option 元 置き先」と書く。
+#         元（.claude/optional/<種類>/ の下）は copy と同じく常に置いて上書きする。
+#         置き先は、その種類のプロジェクトだけが /setup-project・/adopt-template で元からコピーして置く。
+#         置いたものは copy と同じく書き換えず、更新のたびに元と一緒に上書きする。
 # ここに無いファイル（CLAUDE.md・README.md・LICENSE・ci.yml・docs/ など）はプロジェクトのもので、テンプレートの更新では触らない。
 
 copy .claude/template-files.txt
@@ -28,6 +32,10 @@ copy .github/scripts/check-claude-config.sh
 copy .github/scripts/check-claude-config.ps1
 copy .github/scripts/test-hooks.sh
 copy .github/workflows/claude-config.yml
+
+# Android アプリ（Google Play で配信するもの）
+option .claude/optional/android/android-release.md .claude/rules/android-release.md
+option .claude/optional/android/android-release.yml .github/workflows/android-release.yml
 
 merge .claude/settings.json
 merge .gitignore
