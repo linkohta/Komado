@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 /**
  * Activity（WebView を持つ）と通知・PiP・MediaSession をつなぐプロセス内のハブ。

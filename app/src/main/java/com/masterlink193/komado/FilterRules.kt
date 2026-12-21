@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 /**
  * 解析済みフィルター。[FilterParser.parse] が作り、[AdBlocker] がリクエストごとに照合する。

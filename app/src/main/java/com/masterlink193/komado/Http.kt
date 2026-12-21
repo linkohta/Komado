@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 import java.net.HttpURLConnection
 import java.net.URL

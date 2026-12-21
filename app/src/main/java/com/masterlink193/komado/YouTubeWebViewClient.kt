@@ -1,4 +1,4 @@
-package io.github.linkohta.komado
+package com.masterlink193.komado
 
 import android.content.ActivityNotFoundException
 import android.content.Intent

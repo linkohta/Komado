@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.linkohta.komado"
+    namespace = "com.masterlink193.komado"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.linkohta.komado"
+        applicationId = "com.masterlink193.komado"
         minSdk = 26
         targetSdk = 36
         versionCode = 2
