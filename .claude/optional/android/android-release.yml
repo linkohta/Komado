@@ -22,6 +22,10 @@ concurrency:
 
 env:
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  # applicationId に個人情報に結び付きうる文字列を使わないため、この接頭辞に固定する（android-release.md）。
+  APPLICATION_ID_PREFIX: com.masterlink193.
+  # Play に公開済みで変えられない applicationId だけを、リポジトリの Variables で例外にする。
+  APPLICATION_ID_EXCEPTION: ${{ vars.ANDROID_APPLICATION_ID_EXCEPTION }}
   APP_MODULE: ${{ vars.ANDROID_APP_MODULE || 'app' }}
 
 jobs:
@@ -79,9 +83,20 @@ jobs:
             # 署名されていない（build.gradle.kts に署名の設定が無い）ものを配布しないため。
             "$build_tools/apksigner" verify --print-certs "$apk"
             # バージョンを上げ忘れたリリースを出さないため、タグと versionName が一致することを確かめる。
-            apk_version="$("$build_tools/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+            badging="$("$build_tools/aapt2" dump badging "$apk")"
+            apk_version="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging")"
             if [ "$apk_version" != "$version" ]; then
               echo "::error::$apk の versionName（$apk_version）がタグ（$TAG）と一致しません"
+              exit 1
+            fi
+            application_id="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging")"
+            # 読み取れなかったとき、例外が未設定（空）だと一致して素通りするため、空は先に弾く。
+            if [ -z "$application_id" ]; then
+              echo "::error::$apk の applicationId を読み取れませんでした"
+              exit 1
+            fi
+            if [[ "$application_id" != "$APPLICATION_ID_PREFIX"* ]] && [ "$application_id" != "$APPLICATION_ID_EXCEPTION" ]; then
+              echo "::error::$apk の applicationId（$application_id）が $APPLICATION_ID_PREFIX で始まっていません（.claude/rules/android-release.md の「パッケージ名と公開される名前」）"
               exit 1
             fi
           done
