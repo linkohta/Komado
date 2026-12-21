@@ -24,6 +24,18 @@ function Read-Utf8 {
   return [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $Path).Path, [System.Text.Encoding]::UTF8)
 }
 
+# 2 つのファイルの中身がバイト単位で同じか。改行コードの違いも違いとして扱う（bash 版の cmp に合わせる）。
+function Test-SameContent {
+  param([string]$PathA, [string]$PathB)
+  $a = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $PathA).Path)
+  $b = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $PathB).Path)
+  if ($a.Length -ne $b.Length) { return $false }
+  for ($i = 0; $i -lt $a.Length; $i++) {
+    if ($a[$i] -ne $b[$i]) { return $false }
+  }
+  return $true
+}
+
 # settings.json は JSON として読めること（settings.local.json は個人用なので対象外）。
 $settings = $null
 foreach ($file in @('.claude/settings.json', '.mcp.json')) {
@@ -127,8 +139,9 @@ if ($null -ne $settings) {
   }
 }
 
-# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルがそろっていること。
+# テンプレートの管理ファイルの一覧（template-files.txt）の copy 区分のファイルと option 区分の元がそろっていること。
 # 取り込みや /sync-template で漏れたファイルがあると、そのルールやフックが黙って効かなくなるため。
+# option 区分の置き先は、置いてあれば元と同じ内容であること（元だけ更新して置き先が古いまま残るのを防ぐ）。
 if (Test-Path -LiteralPath '.claude/template-files.txt' -PathType Leaf) {
   $listOk = $true
   foreach ($line in ((Read-Utf8 '.claude/template-files.txt') -split "\r?\n")) {
@@ -136,11 +149,19 @@ if (Test-Path -LiteralPath '.claude/template-files.txt' -PathType Leaf) {
     $kind = $fields[0]
     if ($kind -eq '' -or $kind.StartsWith('#')) { continue }
     $path = if ($fields.Count -gt 1) { $fields[1] } else { '' }
-    if ($kind -ne 'copy' -and $kind -ne 'merge') {
-      Write-Fail ".claude/template-files.txt の区分 $kind は copy か merge にしてください"
+    $dest = if ($fields.Count -gt 2) { $fields[2] } else { '' }
+    if ($kind -ne 'copy' -and $kind -ne 'merge' -and $kind -ne 'option') {
+      Write-Fail ".claude/template-files.txt の区分 $kind は copy・merge・option のどれかにしてください"
       $listOk = $false
-    } elseif ($kind -eq 'copy' -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    } elseif ($kind -eq 'option' -and $dest -eq '') {
+      Write-Fail ".claude/template-files.txt の option $path に置き先がありません"
+      $listOk = $false
+    } elseif ($kind -ne 'merge' -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
       Write-Fail ".claude/template-files.txt の $path がありません"
+      $listOk = $false
+    } elseif ($kind -eq 'option' -and (Test-Path -LiteralPath $dest -PathType Leaf) -and
+      -not (Test-SameContent $path $dest)) {
+      Write-Fail "$dest が $path と違います（$path からコピーし直してください）"
       $listOk = $false
     }
   }
